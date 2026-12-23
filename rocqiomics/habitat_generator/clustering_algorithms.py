@@ -66,8 +66,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
                  random_seed=None,
                  **kwargs):
         try:
-            import skfuzzy
-            self._skfuzzy = skfuzzy
+            import skfuzzy # Not stored in self: modules cannot be pickled when saving the model
 
             self.centroids = None
             self.m = m
@@ -105,7 +104,8 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
         if len(X) == 0:
             raise ValueError("No rows without NaNs to fit.")
         X = self._apply_normalization_and_weights(X)
-        cntr, u, u0, d, jm, p, fpc = self._skfuzzy.cmeans(
+        import skfuzzy
+        cntr, u, u0, d, jm, p, fpc = skfuzzy.cmeans(
             data=X.T, 
             c=self.n_clusters,
             m=self.m,
@@ -118,7 +118,8 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
         return cntr, u, u0, d, jm, p, fpc
 
     def _predict_labels(self, X):
-        u, u0, d, jm, p, fpc = self._skfuzzy.cmeans_predict(
+        import skfuzzy
+        u, u0, d, jm, p, fpc = skfuzzy.cmeans_predict(
             test_data=X.T,
             cntr_trained=self.centroids,
             m=self.m,
