@@ -409,6 +409,7 @@ class HabitatGenerator:
                 vox = img.reshape(-1, img.shape[-1])
                 mask_flat = mask.reshape(-1).astype(bool)
                 vox = vox[mask_flat]
+                vox = vox[~np.isnan(vox).any(axis=1)] # Rows with NaNs are not used for fitting
 
                 if vox.size == 0:
                     continue

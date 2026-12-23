@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+import warnings
+
 import numpy as np
 
 class VoxelClusteringAlgorithm(ABC):
@@ -11,6 +13,9 @@ class VoxelClusteringAlgorithm(ABC):
         self.weights = None if weights is None else np.asarray(weights, dtype=float)
 
     def fit(self, X):
+        X = X[self._valid_rows(X)]
+        if len(X) == 0:
+            raise ValueError("No rows without NaNs to fit.")
         X = self._apply_normalization_and_weights(X)
         self._init_model()
         self.model.fit(X)
@@ -18,18 +23,32 @@ class VoxelClusteringAlgorithm(ABC):
     
     def fit_predict(self, X):
         self.fit(X)
-        X = self._apply_normalization_and_weights(X)
-        return self.move_up_labels(self.model.predict(X))
+        return self.predict(X)
 
     def partial_fit(self, X):
+        X = X[self._valid_rows(X)]
+        if len(X) == 0:
+            return
         if self.model is None:
             self._init_model()
         X = self._apply_normalization_and_weights(X)
         self.model.partial_fit(X)
 
     def predict(self, X):
-        X = self._apply_normalization_and_weights(X)
-        return self.move_up_labels(self.model.predict(X))
+        # Rows with NaNs are skipped and keep label -1, which becomes 0 after move_up_labels
+        valid = self._valid_rows(X)
+        labels = np.full(len(X), -1, dtype=int)
+        if valid.any():
+            labels[valid] = self.model.predict(self._apply_normalization_and_weights(X[valid]))
+        return self.move_up_labels(labels)
+
+    @staticmethod
+    def _valid_rows(X):
+        valid = ~np.isnan(X).any(axis=1)
+        n_invalid = len(valid) - np.count_nonzero(valid)
+        if n_invalid > 0:
+            warnings.warn(f"NaNs detected in {n_invalid} of {len(valid)} rows. These rows will be skipped.")
+        return valid
         
     def _apply_normalization_and_weights(self, X):
         if self.mean_ is not None and self.std_ is not None:
@@ -56,7 +75,7 @@ class VoxelClusteringAlgorithm(ABC):
 
     @staticmethod
     def move_up_labels(labels):
-        return np.where(labels == -1, -1, labels + 1)
+        return labels + 1
 
     @abstractmethod
     def _init_model(self):
