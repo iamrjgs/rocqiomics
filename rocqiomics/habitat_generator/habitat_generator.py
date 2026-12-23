@@ -129,7 +129,10 @@ class HabitatGenerator:
 
                 if getattr(self.algorithm.model, "bic", None) is not None:
                     try:
-                        self.bic = self.algorithm.model.bic(X)
+                        # Use the same rows and scaling that the model was fitted on
+                        X_fit = X[~np.isnan(X).any(axis=1)]
+                        X_fit = self.algorithm._apply_normalization_and_weights(X_fit)
+                        self.bic = self.algorithm.model.bic(X_fit)
                     except Exception:
                         print("BIC computation failed.")
             else:
