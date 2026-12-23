@@ -117,6 +117,7 @@ def plot_data_dict(data_dict, rows=2, slice='auto', slice_step=3, id_col='case_i
 
     fig.tight_layout()
 
+
 def extract_geometry_info(img):
     if isinstance(img, np.ndarray):
         img = sitk.GetImageFromArray(img)

@@ -252,6 +252,7 @@ class RadiomicsHabitatGenerator:
     
     def _init_map_extractor(self):
         self.map_extractor = rq.Rocqiomics(
+            engine=self.engine,
             preprocessing=self.preprocessing,
             augmentations=self.augmentations,
             bin_width=self.bin_width,
