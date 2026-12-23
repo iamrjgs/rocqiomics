@@ -108,24 +108,9 @@ class HabitatGenerator:
 
         self.logger.info('Starting fit.')
 
-        for i, batch in enumerate(self._iter_batches(data)):
-            images = []
-            masks = []
-            geometry_infos = []
-
-            for dd in batch:
-                img, mask, geometry_info = self._load_image_as_numpy(dd)
-                img = self._select_channels(img)
-                mask = self._prepare_mask(mask, img)
-                images.append(img)
-                masks.append(mask)
-                geometry_infos.append(geometry_info)
-
-            X_list = self._prepare_X_list(images, masks, geometry_infos)
-            if len(X_list) == 0:
-                continue
-            X = np.vstack(X_list)
-
+        n_batches = 0
+        for i, X in enumerate(self._iter_X(data)):
+            n_batches += 1
             if i == 0:
                 self.algorithm.fit(X)
                 self.fitted = True
@@ -143,6 +128,11 @@ class HabitatGenerator:
 
         if not self.fitted:
             raise ValueError("No valid data for fitting.")
+
+        # Labels are sorted by number of training voxels. algorithm.fit does this for the first batch;
+        # with more batches, all training voxels must be counted again with the final model.
+        if n_batches > 1:
+            self.algorithm.set_label_permutation(sum(self.algorithm.count_labels(X) for X in self._iter_X(data)))
         
         self.logger.info('Fit done.')
 
@@ -391,6 +381,25 @@ class HabitatGenerator:
             if vox.size > 0:
                 X_list.append(vox)
         return X_list
+
+    def _iter_X(self, data):
+        # Yields the voxels of each batch of images as one array, skipping batches without voxels
+        for batch in self._iter_batches(data):
+            images = []
+            masks = []
+            geometry_infos = []
+
+            for dd in batch:
+                img, mask, geometry_info = self._load_image_as_numpy(dd)
+                img = self._select_channels(img)
+                mask = self._prepare_mask(mask, img)
+                images.append(img)
+                masks.append(mask)
+                geometry_infos.append(geometry_info)
+
+            X_list = self._prepare_X_list(images, masks, geometry_infos)
+            if len(X_list) > 0:
+                yield np.vstack(X_list)
 
     def _iter_batches(self, items):
         for k in range(0, len(items), self.batch_size):

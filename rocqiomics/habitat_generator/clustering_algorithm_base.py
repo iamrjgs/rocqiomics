@@ -10,6 +10,7 @@ class VoxelClusteringAlgorithm(ABC):
         self.mean_ = mean_
         self.std_ = std_
         self.batch_size_ = batch_size
+        self.label_permutation_ = None # Set when fitting: label_permutation_[model label] = label by descending size
         self.weights = None if weights is None else np.asarray(weights, dtype=float)
 
     def fit(self, X):
@@ -19,6 +20,7 @@ class VoxelClusteringAlgorithm(ABC):
         X = self._apply_normalization_and_weights(X)
         self._init_model()
         self.model.fit(X)
+        self.set_label_permutation(self._count_labels(X))
         return self
     
     def fit_predict(self, X):
@@ -40,7 +42,27 @@ class VoxelClusteringAlgorithm(ABC):
         labels = np.full(len(X), -1, dtype=int)
         if valid.any():
             labels[valid] = self._predict_labels(self._apply_normalization_and_weights(X[valid]))
+            # Models saved before label sorting was added have no permutation
+            permutation = getattr(self, 'label_permutation_', None)
+            if permutation is not None:
+                labels[valid] = permutation[labels[valid]]
         return self.move_up_labels(labels)
+
+    def count_labels(self, X):
+        """Number of voxels in X per label, in the model's own label order. Rows with NaNs are not counted."""
+        X = X[self._valid_rows(X)]
+        if len(X) == 0:
+            return np.zeros(self.n_clusters, dtype=int)
+        return self._count_labels(self._apply_normalization_and_weights(X))
+
+    def _count_labels(self, X):
+        return np.bincount(self._predict_labels(X), minlength=self.n_clusters)
+
+    def set_label_permutation(self, counts):
+        """Makes predict return labels in descending order of the given voxel counts (1 = largest)."""
+        order = np.argsort(-counts, kind='stable')
+        self.label_permutation_ = np.empty_like(order)
+        self.label_permutation_[order] = np.arange(len(order))
 
     def _predict_labels(self, X):
         # Labels (starting at 0) for rows that are already normalized and free of NaNs

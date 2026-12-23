@@ -114,6 +114,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
             **self.kwargs
         )
         self.centroids = cntr
+        self.set_label_permutation(self._count_labels(X))
         return cntr, u, u0, d, jm, p, fpc
 
     def _predict_labels(self, X):
