@@ -55,6 +55,7 @@ class Rocqiomics:
                 save_extension: str="csv",
                 save_results_to_existing_file: bool=False,
                 save_by_columns: Optional[List[str]]=None,
+                random_seed: Optional[int]=None,
                 ):   
         """
         Medical image radiomics feature extraction with Monai-enabled preprocessing and augmentation.
@@ -106,6 +107,8 @@ class Rocqiomics:
             save_by_columns (Optional[List[str]]): List of metadata columns by which to separate feature sets for saving as Excel file.
             For example, setting as ['modality', 'timepoint'] will save a different feature set for each modality and timepoint
             pair. Leave as None to save all extraction results to a single Excel file.
+
+            random_seed (Optional[int]): Seed for random Monai transforms (preprocessing and augmentation). Leave as None to not set a seed.
         """
 
         # Initialize pipeline data containers
@@ -124,6 +127,7 @@ class Rocqiomics:
         self.engine: str = engine
         self.case_limit = case_limit
         self.validate_inputs = validate_inputs
+        self.random_seed: Optional[int] = random_seed
 
         # Set settings for results saving
         self.save_results: bool = save_results
@@ -368,7 +372,8 @@ class Rocqiomics:
             data=self.data_dicts,
             load_transform=self.load_transform,
             preprocessing=self.preprocessing,
-            augmentations=self.augmentations
+            augmentations=self.augmentations,
+            random_seed=self.random_seed
         )
 
         if not self.data_dicts:

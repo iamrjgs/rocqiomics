@@ -1,8 +1,9 @@
 import copy
 import time
 
+import numpy as np
 import monai
-from monai.transforms import Compose
+from monai.transforms import Compose, Randomizable
 
 class AugmentedDataset(monai.data.Dataset):
     """
@@ -27,9 +28,12 @@ class AugmentedDataset(monai.data.Dataset):
 
     To recover standard monai.data.Dataset behavior, simply leave augmentations list empty,
     set load_transform as the loading transform and put all other transforms in preprocessing.
+
+    If random_seed is set, random transforms are seeded separately for each image and augmented copy,
+    so each copy is reproducible but still gets its own random perturbation.
     """
 
-    def __init__(self, data, load_transform, preprocessing=None, augmentations=None, cache_limit=1):
+    def __init__(self, data, load_transform, preprocessing=None, augmentations=None, cache_limit=1, random_seed=None):
         self.data = data
         self.load_transform = load_transform
         self.preprocessing = preprocessing
@@ -37,6 +41,7 @@ class AugmentedDataset(monai.data.Dataset):
         self.num_augmentations = len(self.augmentations)
         self.cached_data = {}
         self.cache_limit = cache_limit
+        self.random_seed = random_seed
     
     def __len__(self):
         return len(self.data) * (self.num_augmentations + 1)
@@ -49,6 +54,7 @@ class AugmentedDataset(monai.data.Dataset):
         if image_index in self.cached_data:
             base_data = self.cached_data[image_index]
         else:
+            self._seed_transform(self.load_transform, image_index, 0)
             base_data = self.load_transform(self.data[image_index])
             self._update_cached_data(image_index, base_data)
         
@@ -80,9 +86,17 @@ class AugmentedDataset(monai.data.Dataset):
             transforms.append(self.preprocessing)
 
         if transforms:
-            loaded_data = Compose(transforms)(loaded_data)
+            # Compose re-seeds its transforms when created, so the seed must be set afterwards
+            transform = Compose(transforms)
+            self._seed_transform(transform, image_index, aug_index)
+            loaded_data = transform(loaded_data)
 
         return loaded_data
+
+    def _seed_transform(self, transform, image_index, aug_index):
+        if self.random_seed is not None and isinstance(transform, Randomizable):
+            seed = np.random.SeedSequence([self.random_seed, image_index, aug_index]).generate_state(1)[0]
+            transform.set_random_state(seed=int(seed))
 
     def _update_cached_data(self, image_index, loaded_data):
         if len(self.cached_data) >= self.cache_limit:

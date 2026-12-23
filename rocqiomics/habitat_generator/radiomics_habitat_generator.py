@@ -32,6 +32,7 @@ class RadiomicsHabitatGenerator:
         "save_fmaps_dirpath",
         "average_augmentations",
         "include_spatial_features",
+        "random_seed",
     ]
 
     def __init__(self,
@@ -52,6 +53,7 @@ class RadiomicsHabitatGenerator:
                  include_spatial_features=False,
                  feature_weights=None,
                  spatial_weights=None,
+                 random_seed=None,
                  **kwargs
                  ):
         self.preprocessing = preprocessing
@@ -70,6 +72,7 @@ class RadiomicsHabitatGenerator:
         self.include_spatial_features = include_spatial_features
         self.feature_weights = feature_weights
         self.spatial_weights = spatial_weights
+        self.random_seed = random_seed
         self.kwargs = kwargs
 
         if voxel_based_settings is None:
@@ -264,6 +267,7 @@ class RadiomicsHabitatGenerator:
             cache_feature_maps=True,
             save_results=self.save_fmaps_dirpath is not None,
             save_dirpath=self.save_fmaps_dirpath,
+            random_seed=self.random_seed,
             **self.kwargs
         )
 
@@ -275,7 +279,8 @@ class RadiomicsHabitatGenerator:
             batch_size=self.batch_size,
             include_spatial_features=self.include_spatial_features,
             channel_weights=self.feature_weights,
-            spatial_weights=self.spatial_weights
+            spatial_weights=self.spatial_weights,
+            random_seed=self.random_seed
         )
     
     def _check_or_set_channels(self, map_dict):

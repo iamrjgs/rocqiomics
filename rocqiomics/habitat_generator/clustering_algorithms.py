@@ -2,10 +2,10 @@ import numpy as np
 from .clustering_algorithm_base import VoxelClusteringAlgorithm
 
 class KMeansClustering(VoxelClusteringAlgorithm):
-    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, **kwargs):
+    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, random_seed=None, **kwargs):
         super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.batch_size = batch_size
-        self.kwargs = kwargs
+        self.kwargs = kwargs if random_seed is None else {'random_state': random_seed, **kwargs}
 
     def _init_model(self):
         from sklearn.cluster import MiniBatchKMeans
@@ -16,10 +16,10 @@ class KMeansClustering(VoxelClusteringAlgorithm):
         )
 
 class GMMClustering(VoxelClusteringAlgorithm):
-    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, covariance_type='full', **kwargs): 
+    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, covariance_type='full', random_seed=None, **kwargs): 
         super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.covariance_type = covariance_type
-        self.kwargs = kwargs
+        self.kwargs = kwargs if random_seed is None else {'random_state': random_seed, **kwargs}
 
     def _init_model(self):
         from sklearn.mixture import GaussianMixture
@@ -48,9 +48,9 @@ class GMMClustering(VoxelClusteringAlgorithm):
         return output.reshape(shape)
     
 class BirchClustering(VoxelClusteringAlgorithm):
-    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, **kwargs):
+    def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, random_seed=None, **kwargs):
         super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
-        self.kwargs = kwargs
+        self.kwargs = kwargs # Birch has no random steps, so random_seed is not needed
 
     def _init_model(self):
         from sklearn.cluster import Birch
@@ -63,6 +63,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
     def __init__(self, n_clusters, mean_=None, std_=None,
                  batch_size=100, weights=None,
                  m=2, error=0.005, maxiter=10000,
+                 random_seed=None,
                  **kwargs):
         try:
             import skfuzzy
@@ -90,7 +91,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
             raise(e)
         
         super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
-        self.kwargs = kwargs
+        self.kwargs = kwargs if random_seed is None else {'seed': random_seed, **kwargs}
 
     def _init_model(self):
         self.model = None 
@@ -121,7 +122,8 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
             cntr_trained=self.centroids,
             m=self.m,
             error=self.error,
-            maxiter=self.maxiter
+            maxiter=self.maxiter,
+            seed=self.kwargs.get('seed')
         )
         return self.get_labels_from_probs(u)
 

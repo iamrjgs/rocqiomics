@@ -48,7 +48,8 @@ class HabitatGenerator:
             "spatial_weights",
             "weights",
             "fitted",
-            "bic"
+            "bic",
+            "random_seed"
         ]
 
     def __init__(self,
@@ -61,6 +62,7 @@ class HabitatGenerator:
                  channel_weights=None,
                  spatial_weights=None,
                  logging_level=None,
+                 random_seed=None,
                  **algorithm_kwargs
                  ):
         self.channels = self._prepare_channels(channels)
@@ -69,6 +71,7 @@ class HabitatGenerator:
         self.algorithm_name = algorithm
         self.algorithm_kwargs = algorithm_kwargs
         self.n_clusters = n_clusters
+        self.random_seed = random_seed
 
         # Computed later
         self.mean_ = None
@@ -377,6 +380,7 @@ class HabitatGenerator:
             std_=self.std_,
             batch_size=self.batch_size,
             weights=self.weights,
+            random_seed=self.random_seed,
             **self.algorithm_kwargs
         )
 
