@@ -1,7 +1,8 @@
 
 ALLOWED_ENGINES = [
     'pyradiomics',
-    'fastrad'
+    'fastrad',
+    'radiomics-cuda'
 ]
 
 def import_error_message(name):
@@ -32,3 +33,13 @@ def MAP_ENGINE(name):
             return FastradExtractor
         except ImportError as e:
             raise ImportError(import_error_message(name)) from e
+
+    if name == "radiomics-cuda":
+        try:
+            from .radiomics_cuda import RadiomicsCudaExtractor
+            return RadiomicsCudaExtractor
+        except ImportError as e:
+            raise ImportError(
+                "radiomics-cuda engine requested but not available.\n"
+                "Please install it (`pip install git+https://github.com/iamrjgs/radiomics-cuda.git`) to use this engine."
+            ) from e
