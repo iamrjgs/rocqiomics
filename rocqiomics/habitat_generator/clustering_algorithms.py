@@ -3,7 +3,7 @@ from .clustering_algorithm_base import VoxelClusteringAlgorithm
 
 class KMeansClustering(VoxelClusteringAlgorithm):
     def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, **kwargs):
-        super().__init__(n_clusters, mean_=mean_, std_=std_)
+        super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.batch_size = batch_size
         self.kwargs = kwargs
 
@@ -17,7 +17,7 @@ class KMeansClustering(VoxelClusteringAlgorithm):
 
 class GMMClustering(VoxelClusteringAlgorithm):
     def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, covariance_type='full', **kwargs): 
-        super().__init__(n_clusters, mean_=mean_, std_=std_)
+        super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.covariance_type = covariance_type
         self.kwargs = kwargs
 
@@ -49,7 +49,7 @@ class GMMClustering(VoxelClusteringAlgorithm):
     
 class BirchClustering(VoxelClusteringAlgorithm):
     def __init__(self, n_clusters, mean_=None, std_=None, batch_size=100, weights=None, **kwargs):
-        super().__init__(n_clusters, mean_=mean_, std_=std_)
+        super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.kwargs = kwargs
 
     def _init_model(self):
@@ -89,7 +89,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
         except Exception as e:
             raise(e)
         
-        super().__init__(n_clusters, mean_=mean_, std_=std_)
+        super().__init__(n_clusters, mean_=mean_, std_=std_, weights=weights)
         self.kwargs = kwargs
 
     def _init_model(self):
@@ -100,6 +100,9 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
         return np.argmax(u, axis=0)
     
     def fit(self, X):
+        X = X[self._valid_rows(X)]
+        if len(X) == 0:
+            raise ValueError("No rows without NaNs to fit.")
         X = self._apply_normalization_and_weights(X)
         cntr, u, u0, d, jm, p, fpc = self._skfuzzy.cmeans(
             data=X.T, 
@@ -112,12 +115,7 @@ class FuzzyCMeansClustering(VoxelClusteringAlgorithm):
         self.centroids = cntr
         return cntr, u, u0, d, jm, p, fpc
 
-    def fit_predict(self, X):
-        cntr, u, u0, d, jm, p, fpc = self.fit(X)
-        return self.get_labels_from_probs(u)
-
-    def predict(self, X):
-        X = self._apply_normalization_and_weights(X)
+    def _predict_labels(self, X):
         u, u0, d, jm, p, fpc = self._skfuzzy.cmeans_predict(
             test_data=X.T,
             cntr_trained=self.centroids,

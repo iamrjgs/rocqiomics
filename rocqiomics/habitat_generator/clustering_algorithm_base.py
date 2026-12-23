@@ -39,8 +39,12 @@ class VoxelClusteringAlgorithm(ABC):
         valid = self._valid_rows(X)
         labels = np.full(len(X), -1, dtype=int)
         if valid.any():
-            labels[valid] = self.model.predict(self._apply_normalization_and_weights(X[valid]))
+            labels[valid] = self._predict_labels(self._apply_normalization_and_weights(X[valid]))
         return self.move_up_labels(labels)
+
+    def _predict_labels(self, X):
+        # Labels (starting at 0) for rows that are already normalized and free of NaNs
+        return self.model.predict(X)
 
     @staticmethod
     def _valid_rows(X):
